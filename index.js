@@ -1,3 +1,4 @@
+require('dotenv').config()
 const express = require('express');
 const { MongoClient, ObjectId } = require("mongodb")
 const app = express()
@@ -14,16 +15,25 @@ app.use(express.json())
 app.get('/', (req, res) => {
     res.send('Activities running')
 })
-const client = new MongoClient("mongodb+srv://activities-tracker:nrvqr2bcucCXafCW@cluster0.gqu9vmb.mongodb.net/");
+const client = new MongoClient(`${process.env.MONGODB_URI}`);
 async function connectToMongoDB() {
     try {
         const db = client.db("ActivitiesTracker")
         const activitiesCollection = db.collection("activities")
+        const usersCollections = db.collection("users")
 
         app.post("/activities", async (req, res) => {
             const activity = req.body
             const result = await activitiesCollection.insertOne(activity)
             res.send(result)
+        })
+
+        app.post("/user", async (req, res) => {
+            const userInfo = req.body
+            const result = await usersCollections.insertOne(userInfo)
+            res.send(result)
+            console.log(result);
+
         })
 
         app.get("/next-start-time", async (req, res) => {
@@ -35,9 +45,12 @@ async function connectToMongoDB() {
 
         app.get("/activities", async (req, res) => {
             // today , all 
-            const { date, search, from, to } = req.query
 
-            let query = {}
+            const { date, search, from, to, email } = req.query
+
+            let query = {
+                email: email
+            }
 
 
             if (search) {
@@ -61,21 +74,29 @@ async function connectToMongoDB() {
                 const tomorrow = new Date()
                 tomorrow.setDate(tomorrow.getDate() + 1)
                 tomorrow.setHours(0, 0, 0, 0)
-                query = {
-                    startTime: {
-                        $gte: today.toISOString(),
-                        $lte: tomorrow.toISOString()
-                    }
+                query.startTime = {
+                    $gte: today.toISOString(),
+                    $lte: tomorrow.toISOString()
+
                 }
+
+
                 console.log({ today, tomorrow })
             }
             console.log(query)
             const result = await activitiesCollection.find(query).sort({ _id: -1 }).toArray()
-            setTimeout(() => {
-                res.send(result)
-            }, 2000);
+
+            res.send(result)
+
         })
 
+        app.delete("/activity/:id", async (req, res) => {
+            const { id } = req.params
+            const query = { _id: new ObjectId(id) }
+            const result = await activitiesCollection.deleteOne(query)
+            res.send(result)
+
+        })
 
 
 
