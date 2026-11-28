@@ -60,8 +60,9 @@ async function connectToMongoDB() {
         app.get("/activities", async (req, res) => {
             // today , all 
 
-            const { search, from, to, email } = req.query
+            const { search, from, to, email, limit, skip } = req.query
 
+            console.log("backend email", email);
             console.log(from, to)
 
             let query = {
@@ -84,11 +85,16 @@ async function connectToMongoDB() {
             //     query.endTime = { $lte: new Date(new Date().setHours(23, 59, 59, 999)).toISOString() }
             // }
 
+            console.log("Query", query);
+            const totalActivitiesCounts = await activitiesCollection.countDocuments(query)
+            console.log("total" , totalActivitiesCounts);
 
-            console.log(query)
-            const result = await activitiesCollection.find(query).sort({ _id: -1 }).toArray() // pb is coming here pb is i am getting end time automatically. 
 
-            res.send(result)
+
+            const result = await activitiesCollection.find(query).sort({ _id: -1 }).skip(Number(skip) || 0).limit(Number(limit || 0)).toArray() // pb is coming here pb is i am getting end time automatically. 
+
+            res.send({ result, totalActivitiesCounts })
+            console.log(totalActivitiesCounts);
 
         })
 
