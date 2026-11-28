@@ -37,21 +37,36 @@ async function connectToMongoDB() {
         })
 
         app.get("/next-start-time", async (req, res) => {
-            const { endTime } = await activitiesCollection.findOne({}, { sort: { _id: -1 }, projection: { _id: 0, endTime: 1 } })
-            res.send(endTime)
+            try {
+                const { email } = req.query
+                if (!email) {
+                    throw new Error('Email does not exist')
+                }
+                const time = await activitiesCollection.findOne({ email }, { sort: { _id: -1 }, projection: { _id: 0, endTime: 1 } })
+                if (!time) {
+                    return res.send(new Date())
+                }
+
+                res.send(time.endTime)
+            } catch (error) {
+                res.status(500).send({
+                    error,
+                    message: error.message || "Something went wrong"
+                })
+            }
 
         })
-
-
+        // .com/
         app.get("/activities", async (req, res) => {
             // today , all 
 
-            const { date, search, from, to, email } = req.query
+            const { search, from, to, email } = req.query
+
+            console.log(from, to)
 
             let query = {
                 email: email
             }
-
 
             if (search) {
                 query.description = {
@@ -60,31 +75,18 @@ async function connectToMongoDB() {
                 }
             }
             if (from) {
-                query.startTime = { $gte: new Date(from).toISOString() }
+                query.startTime = { $gte: new Date(new Date(from).setHours(0, 0, 0, 0)).toISOString() }
             }
             if (to) {
                 query.endTime = { $lte: new Date(new Date(to).setHours(23, 59, 59, 999)).toISOString() }
-            } else {
-                query.endTime = { $lte: new Date(new Date().setHours(23, 59, 59, 999)).toISOString() }
             }
-
-            if (date) {
-                const today = new Date()
-                today.setHours(0, 0, 0, 0)
-                const tomorrow = new Date()
-                tomorrow.setDate(tomorrow.getDate() + 1)
-                tomorrow.setHours(0, 0, 0, 0)
-                query.startTime = {
-                    $gte: today.toISOString(),
-                    $lte: tomorrow.toISOString()
-
-                }
+            // else {
+            //     query.endTime = { $lte: new Date(new Date().setHours(23, 59, 59, 999)).toISOString() }
+            // }
 
 
-                console.log({ today, tomorrow })
-            }
             console.log(query)
-            const result = await activitiesCollection.find(query).sort({ _id: -1 }).toArray()
+            const result = await activitiesCollection.find(query).sort({ _id: -1 }).toArray() // pb is coming here pb is i am getting end time automatically. 
 
             res.send(result)
 
