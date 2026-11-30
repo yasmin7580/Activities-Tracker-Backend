@@ -7,7 +7,7 @@ const port = 3000
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '8.8.4.4']);
 
-const cors = require("cors")
+const cors = require("cors");
 app.use(cors())
 app.use(express.json())
 
@@ -23,8 +23,8 @@ async function connectToMongoDB() {
         const usersCollections = db.collection("users")
 
         app.post("/activities", async (req, res) => {
-            const activity = req.body
-            const result = await activitiesCollection.insertOne(activity)
+            const activity = req.body // 5 am
+            const result = await activitiesCollection.insertOne(activity) // 11pm
             res.send(result)
         })
 
@@ -57,9 +57,12 @@ async function connectToMongoDB() {
 
         })
         // .com/
+        const tempConsoleLog = (data) => {
+            console.error(data)
+        }
+        // ai khane total 3 ta bug ache 
         app.get("/activities", async (req, res) => {
-            // today , all 
-
+            // today , all
             const { search, from, to, email, limit, skip } = req.query
 
             console.log("backend email", email);
@@ -76,10 +79,12 @@ async function connectToMongoDB() {
                 }
             }
             if (from) {
-                query.startTime = { $gte: new Date(new Date(from).setHours(0, 0, 0, 0)).toISOString() }
+                const newFrom = new Date(from).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
+                query.startTime = { $gte: new Date(new Date(newFrom).setHours(0, 0, 0, 0)).toISOString() }
             }
             if (to) {
-                query.endTime = { $lte: new Date(new Date(to).setHours(23, 59, 59, 999)).toISOString() }
+                const newTo = new Date(to).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
+                query.endTime = { $lte: new Date(new Date(newTo).setHours(23, 59, 59, 999)).toISOString() }
             }
             // else {
             //     query.endTime = { $lte: new Date(new Date().setHours(23, 59, 59, 999)).toISOString() }
@@ -87,12 +92,12 @@ async function connectToMongoDB() {
 
             console.log("Query", query);
             const totalActivitiesCounts = await activitiesCollection.countDocuments(query)
-            console.log("total" , totalActivitiesCounts);
+            console.log("total", totalActivitiesCounts);
 
 
 
             const result = await activitiesCollection.find(query).sort({ _id: -1 }).skip(Number(skip) || 0).limit(Number(limit || 0)).toArray() // pb is coming here pb is i am getting end time automatically. 
-
+            tempConsoleLog(result)
             res.send({ result, totalActivitiesCounts })
             console.log(totalActivitiesCounts);
 
