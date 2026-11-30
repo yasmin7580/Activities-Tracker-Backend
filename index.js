@@ -79,18 +79,18 @@ async function connectToMongoDB() {
                 }
             }
             if (from) {
-                const newFrom = new Date(from).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
-                const settledFromTime = new Date(newFrom).setHours(0, 0, 0, 0)
+                // const newFrom = new Date(from).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
+                const settledFromTime = new Date(from).setHours(0, 0, 0, 0)
                 const queryFromTime = new Date(settledFromTime).toISOString()
-                query.startTime = { $gte: queryFromTime }
-                console.log({ newFrom, settledFromTime: new Date(settledFromTime), queryFromTime });
+                query.startTime = { $gte: from }
+                // console.log({ newFrom, settledFromTime: new Date(settledFromTime), queryFromTime });
             }
             if (to) {
-                const newTo = new Date(to).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
-                const settledToTime = new Date(newTo).setHours(23, 59, 59, 999)
+                // const newTo = new Date(to).toLocaleString("en-BD", { timeZone: "Asia/Dhaka" })
+                const settledToTime = new Date(to).setHours(23, 59, 59, 999)
                 const queryToTime = new Date(settledToTime).toISOString()
-                query.endTime = { $lte: queryToTime }
-                console.log({ newTo, settledToTime: new Date(settledToTime), queryToTime });
+                query.endTime = { $lte: to }
+                // console.log({ newTo, settledToTime: new Date(settledToTime), queryToTime });
             }
             // else {
             //     query.endTime = { $lte: new Date(new Date().setHours(23, 59, 59, 999)).toISOString() }
